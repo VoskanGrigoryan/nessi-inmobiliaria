@@ -6,13 +6,14 @@ import { getAdminProperties, formatPrice, operationLabels } from "@/lib/properti
 import { propertyAvailabilityLabels } from "@/lib/property-availability";
 import { Icon } from "@/components/icon";
 import { RefreshPropertiesButton } from "@/app/admin/refresh-properties-button";
+import { CleanupUploadsButton } from "@/app/admin/cleanup-uploads-button";
 import { AdminToast } from "@/app/admin/admin-toast";
 import { EditPropertyLink, ViewPropertyLink } from "@/app/admin/edit-property-link";
 import { CopyPropertyLink } from "@/app/admin/copy-property-link";
 import { Button } from "@/components/button";
 import { IconHeart } from "@tabler/icons-react";
 
-type PageProps = { searchParams: Promise<{ notice?: string; error?: string; favorites?: string }> };
+type PageProps = { searchParams: Promise<{ notice?: string; removed?: string; error?: string; favorites?: string }> };
 
 function FavoriteMarker() {
   return (
@@ -42,7 +43,9 @@ export default async function AdminPage({ searchParams }: PageProps) {
     ? "La propiedad se guardó correctamente."
     : params.notice === "deleted"
       ? "La propiedad se eliminó correctamente."
-      : undefined;
+      : params.notice === "cleaned"
+        ? `Se borraron ${Number(params.removed) || 0} archivos sin uso.`
+        : undefined;
 
   return (
     <main className="mx-auto min-h-[70vh] w-full px-5 py-10 sm:px-8 sm:py-14">
@@ -56,6 +59,7 @@ export default async function AdminPage({ searchParams }: PageProps) {
           <Link href="/admin/propiedades/nueva" className="col-span-2 inline-flex w-full cursor-pointer items-center justify-center gap-2 bg-navy px-4 py-3 text-sm font-semibold text-white hover:bg-blue-deep sm:col-span-1 sm:w-auto"><Icon name="plus" className="size-4" />Nueva propiedad</Link>
           <RefreshPropertiesButton />
           <LogoutButton />
+          <CleanupUploadsButton />
         </div>
       </div>
 

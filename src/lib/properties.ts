@@ -41,6 +41,7 @@ export type Property = {
   rooms: number;
   bedrooms: number;
   bathrooms: number;
+  toilets?: number;
   area: number;
   coveredArea: number;
   garageCount?: number;
@@ -105,6 +106,7 @@ type PropertyRow = {
   rooms: number;
   bedrooms: number;
   bathrooms: number;
+  toilets: number;
   area: number;
   covered_area: number;
   garage_count: number;
@@ -302,6 +304,7 @@ function toProperty(
     rooms: row.rooms,
     bedrooms: row.bedrooms,
     bathrooms: row.bathrooms,
+    toilets: row.toilets ?? 0,
     area: row.area,
     coveredArea: row.covered_area,
     garageCount: row.garage_count ?? 0,

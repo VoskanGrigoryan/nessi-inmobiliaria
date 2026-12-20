@@ -11,9 +11,6 @@ const heroImage =
 
 export default async function Home() {
   const properties = await getProperties();
-  const isDemo =
-    (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) &&
-    process.env.NODE_ENV !== "production";
   return (
     <main>
       <section className="relative isolate min-h-[540px] overflow-hidden bg-navy lg:min-h-[620px]">

@@ -198,6 +198,7 @@ export function PropertyForm({ property, propertyId, isNew = false, action }: {
           <label className={label}>Ambientes<input required type="number" min="0" name="rooms" defaultValue={property?.rooms ?? 0} className={input} /></label>
           <label className={label}>Dormitorios<input required type="number" min="0" name="bedrooms" defaultValue={property?.bedrooms ?? 0} className={input} /></label>
           <label className={label}>Baños<input required type="number" min="0" name="bathrooms" defaultValue={property?.bathrooms ?? 0} className={input} /></label>
+          <label className={label}>Toilettes<input required type="number" min="0" name="toilets" defaultValue={property?.toilets ?? 0} className={input} /></label>
           <label className={label}>Superficie total (m²)<input required type="number" min="0" name="area" defaultValue={property?.area ?? 0} className={input} /></label>
           <label className={label}>Superficie cubierta (m²)<input required type="number" min="0" name="covered_area" defaultValue={property?.coveredArea ?? 0} className={input} /></label>
           <label className={label}>Superficie descubierta (m²)<input required type="number" min="0" name="uncovered_area" defaultValue={property?.uncoveredArea ?? 0} className={input} /></label>

@@ -87,9 +87,9 @@ export async function saveProperty(_: SavePropertyState, formData: FormData): Pr
   const dispositions = ["", "Frente", "Contrafrente", "Lateral", "Interno"];
   const buildingAges = ["", "En pozo", "A estrenar", "1 a 10", "10 a 20", "20+"];
   const booleanOptions = ["true", "false"];
-  const numbers = ["price", "rooms", "bedrooms", "bathrooms", "area", "covered_area", "uncovered_area", "semi_covered_area"];
+  const numbers = ["price", "rooms", "bedrooms", "bathrooms", "toilets", "area", "covered_area", "uncovered_area", "semi_covered_area"];
   const values = numbers.map((name) => Number(text(formData, name)));
-  const [price, rooms, bedrooms, bathrooms, area, coveredArea, uncoveredArea, semiCoveredArea] = values;
+  const [price, rooms, bedrooms, bathrooms, toilets, area, coveredArea, uncoveredArea, semiCoveredArea] = values;
   const counts = values.slice(1);
   const neighborhood = text(formData, "neighborhood");
   const city = text(formData, "city");
@@ -183,6 +183,7 @@ export async function saveProperty(_: SavePropertyState, formData: FormData): Pr
     rooms,
     bedrooms,
     bathrooms,
+    toilets,
     area,
     covered_area: coveredArea,
     uncovered_area: uncoveredArea,
@@ -251,4 +252,46 @@ export async function deleteProperty(formData: FormData) {
   revalidatePath("/propiedades");
   revalidatePath(`/propiedades/${property.slug}`);
   redirect("/admin?notice=deleted");
+}
+
+const orphanMinAgeMs = 24 * 60 * 60 * 1000;
+
+export async function cleanupOrphanUploads() {
+  const supabase = await requireAdmin();
+  const { data: properties, error } = await supabase.from("properties").select("images, floor_plans");
+  if (error) redirect("/admin?error=cleanup");
+
+  const referenced = new Set(properties.flatMap((property) => [
+    ...((property.images as string[] | null) ?? []),
+    ...((property.floor_plans as string[] | null) ?? []),
+  ]));
+  const cutoff = Date.now() - orphanMinAgeMs;
+  let removed = 0;
+
+  for (const bucket of ["property-images", "property-plans"]) {
+    const storage = supabase.storage.from(bucket);
+    const { data: folders, error: foldersError } = await storage.list("", { limit: 1000 });
+    if (foldersError) redirect("/admin?error=cleanup");
+
+    for (const folder of folders.filter((item) => item.id === null)) {
+      const { data: files, error: filesError } = await storage.list(folder.name, { limit: 1000 });
+      if (filesError) redirect("/admin?error=cleanup");
+
+      const orphans = files
+        .filter((file) => file.id !== null && file.created_at && Date.parse(file.created_at) < cutoff)
+        .map((file) => `${folder.name}/${file.name}`)
+        .filter((path) => !referenced.has(path));
+      if (!orphans.length) continue;
+
+      const { error: removeError } = await storage.remove(orphans);
+      if (removeError) {
+        console.error("[cleanupOrphanUploads] remove failed", { bucket, folder: folder.name, error: removeError });
+        redirect("/admin?error=cleanup");
+      }
+      removed += orphans.length;
+    }
+  }
+
+  console.info("[cleanupOrphanUploads] done", { removed });
+  redirect(`/admin?notice=cleaned&removed=${removed}`);
 }
