@@ -28,6 +28,8 @@ function parseFormattedAmount(value: string) {
   return `${normalizedInteger || "0"}.${decimal}`;
 }
 
+const youtubeUrlPattern = String.raw`https?://((www\.|m\.)?youtube\.com/([^?#]*\?(.*&)?v=|(embed|shorts|live)/)|(www\.)?youtu\.be/)[A-Za-z0-9_\-]{11}([?&#\/].*)?`;
+
 const saveErrors = {
   invalid: "Revisá los datos e intentá de nuevo.",
   images: "La propiedad puede tener hasta 20 fotos.",
@@ -101,7 +103,7 @@ export function PropertyForm({ property, propertyId, isNew = false, action }: {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <label className={`${label} sm:col-span-2 xl:col-span-3`}>Título
-            <input required name="title" defaultValue={property?.title} className={input} />
+            <input required maxLength={200} name="title" defaultValue={property?.title} className={input} />
           </label>
           <div className={label}>
             <div className="flex items-center gap-1">
@@ -115,7 +117,7 @@ export function PropertyForm({ property, propertyId, isNew = false, action }: {
                 </span>
               </span>
             </div>
-            <input id="property-slug" name="slug" defaultValue={property?.slug} placeholder="Se genera desde el título" className={input} />
+            <input id="property-slug" maxLength={120} name="slug" defaultValue={property?.slug} placeholder="Se genera desde el título" className={input} />
           </div>
           <label className={label}>Operación
             <select name="operation" defaultValue={property?.operation ?? "venta"} className={input}>
@@ -253,10 +255,10 @@ export function PropertyForm({ property, propertyId, isNew = false, action }: {
           <p className="mt-1 text-xs text-muted">Contá más sobre la propiedad y ordená las imágenes para su publicación.</p>
         </div>
         <label className={label}>Descripción
-          <textarea name="description" rows={5} defaultValue={property?.description} className="mt-1 w-full border border-navy/15 bg-white p-3 text-sm text-navy outline-none focus:border-gold" />
+          <textarea name="description" maxLength={10000} rows={5} defaultValue={property?.description} className="mt-1 w-full border border-navy/15 bg-white p-3 text-sm text-navy outline-none focus:border-gold" />
         </label>
         <label className={label}>Video de YouTube (opcional)
-          <input type="url" name="video_url" maxLength={500} defaultValue={property?.videoUrl ?? ""} placeholder="https://www.youtube.com/watch?v=..." className={input} />
+          <input type="url" name="video_url" maxLength={500} pattern={youtubeUrlPattern} title="Pegá un link de YouTube, por ejemplo https://www.youtube.com/watch?v=..." defaultValue={property?.videoUrl ?? ""} placeholder="https://www.youtube.com/watch?v=..." className={input} />
         </label>
         <ImageUploader propertyId={propertyId} onUploadingChange={setGalleryUploading} images={(property?.gallery ?? []).map((url, index) => ({
           url,
