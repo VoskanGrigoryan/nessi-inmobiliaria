@@ -120,34 +120,58 @@ export async function saveProperty(formData: FormData) {
   const streetNumber = text(formData, "street_number");
   const floor = text(formData, "floor");
   const apartment = text(formData, "apartment");
-  const valid = /^[0-9a-f-]{36}$/i.test(id) && title.length > 0 && title.length <= 200 &&
-    slug.length > 0 && slug.length <= 120 && isPropertyLocation(city, neighborhood) &&
-    street.length > 0 && street.length <= 150 && streetNumber.length > 0 && streetNumber.length <= 30 &&
-    floor.length <= 30 && apartment.length <= 30 &&
-    numbers.every((name) => text(formData, name) !== "") &&
-    values.every((value) => Number.isFinite(value) && value >= 0) && Number.isInteger(price) && counts.every(Number.isInteger) &&
-    (expenses === null || (Number.isFinite(expenses) && expenses >= 0)) &&
-    orientations.includes(orientation) && dispositions.includes(disposition) &&
-    ["venta", "alquiler", "alquiler_temporal"].includes(operation) && ["Departamento", "Casa", "PH", "Otro", "Lote", "Depósito", "Local comercial", "Cochera", "Oficina"].includes(propertyType) &&
-    (!propertySubtype || propertySubtypes.some((subtype) => subtype === propertySubtype)) &&
-    text(formData, "garage_count") !== "" && Number.isInteger(garageCount) && garageCount >= 0 &&
-    booleanOptions.includes(text(formData, "accessible_ramp")) && booleanOptions.includes(text(formData, "apto_credito")) &&
-    buildingAges.includes(buildingAge) && videoUrl.length <= 500 && isYoutubeUrl(videoUrl) &&
-    new Set(characteristics).size === characteristics.length && characteristics.every((characteristic) => propertyFeatures.includes(characteristic as (typeof propertyFeatures)[number])) &&
-    ["USD", "ARS"].includes(currency) && ["draft", "published"].includes(status) &&
-    propertyAvailabilityStatuses.includes(availabilityStatus as (typeof propertyAvailabilityStatuses)[number]) &&
-    text(formData, "description").length <= 10000 && safeUploads.length === uploadedPaths.length &&
-    new Set(uploadedPaths).size === uploadedPaths.length && new Set(imageOrder).size === imageOrder.length &&
-    safeUploads.every((path) => imageOrder.includes(path)) &&
-    safeFloorPlanUploads.length === uploadedFloorPlanPaths.length &&
-    new Set(uploadedFloorPlanPaths).size === uploadedFloorPlanPaths.length &&
-    new Set(floorPlanOrder).size === floorPlanOrder.length &&
-    safeFloorPlanUploads.every((path) => floorPlanOrder.includes(path));
-
-  if (!valid) {
+  const checks: Record<string, boolean> = {
+    id: /^[0-9a-f-]{36}$/i.test(id),
+    title: title.length > 0 && title.length <= 200,
+    slug: slug.length > 0 && slug.length <= 120,
+    location: isPropertyLocation(city, neighborhood),
+    street: street.length > 0 && street.length <= 150,
+    street_number: streetNumber.length > 0 && streetNumber.length <= 30,
+    floor_apartment: floor.length <= 30 && apartment.length <= 30,
+    numbers_present: numbers.every((name) => text(formData, name) !== ""),
+    numbers_valid: values.every((value) => Number.isFinite(value) && value >= 0) && Number.isInteger(price) && counts.every(Number.isInteger),
+    expenses: expenses === null || (Number.isFinite(expenses) && expenses >= 0),
+    orientation: orientations.includes(orientation),
+    disposition: dispositions.includes(disposition),
+    operation: ["venta", "alquiler", "alquiler_temporal"].includes(operation),
+    property_type: ["Departamento", "Casa", "PH", "Otro", "Lote", "Depósito", "Local comercial", "Cochera", "Oficina"].includes(propertyType),
+    property_subtype: !propertySubtype || propertySubtypes.some((subtype) => subtype === propertySubtype),
+    garage_count: text(formData, "garage_count") !== "" && Number.isInteger(garageCount) && garageCount >= 0,
+    accessible_ramp: booleanOptions.includes(text(formData, "accessible_ramp")),
+    apto_credito: booleanOptions.includes(text(formData, "apto_credito")),
+    building_age: buildingAges.includes(buildingAge),
+    video_url: videoUrl.length <= 500 && isYoutubeUrl(videoUrl),
+    characteristics: new Set(characteristics).size === characteristics.length && characteristics.every((characteristic) => propertyFeatures.includes(characteristic as (typeof propertyFeatures)[number])),
+    currency: ["USD", "ARS"].includes(currency),
+    status: ["draft", "published"].includes(status),
+    availability_status: propertyAvailabilityStatuses.includes(availabilityStatus as (typeof propertyAvailabilityStatuses)[number]),
+    description: text(formData, "description").length <= 10000,
+    image_paths: safeUploads.length === uploadedPaths.length,
+    image_duplicates: new Set(uploadedPaths).size === uploadedPaths.length && new Set(imageOrder).size === imageOrder.length,
+    image_order: safeUploads.every((path) => imageOrder.includes(path)),
+    floor_plan_paths: safeFloorPlanUploads.length === uploadedFloorPlanPaths.length,
+    floor_plan_duplicates: new Set(uploadedFloorPlanPaths).size === uploadedFloorPlanPaths.length && new Set(floorPlanOrder).size === floorPlanOrder.length,
+    floor_plan_order: safeFloorPlanUploads.every((path) => floorPlanOrder.includes(path)),
+  };
+  const failed = Object.keys(checks).filter((name) => !checks[name]);
+  const rejectInvalid = async (reasons: string[]) => {
+    console.error("[saveProperty] invalid", {
+      id,
+      isNew,
+      failed: reasons,
+      status,
+      availabilityStatus,
+      fields: [...new Set(formData.keys())].length,
+      uploadedImages: uploadedPaths.length,
+      imageOrder: imageOrder.length,
+      uploadedFloorPlans: uploadedFloorPlanPaths.length,
+      floorPlanOrder: floorPlanOrder.length,
+    });
     await cleanupUploads();
-    redirect(`/admin/propiedades/${page}?error=invalid`);
-  }
+    redirect(`/admin/propiedades/${page}?error=invalid&reason=${reasons.join(",")}`);
+  };
+
+  if (failed.length) await rejectInvalid(failed);
 
   const { data: oldProperty } = await supabase.from("properties")
     .select("slug, images, floor_plans").eq("id", id).maybeSingle();
@@ -159,12 +183,10 @@ export async function saveProperty(formData: FormData) {
   const existingImages = (oldProperty?.images as string[] | undefined) ?? [];
   const existingFloorPlans = (oldProperty?.floor_plans as string[] | undefined) ?? [];
   if (imageOrder.some((path) => !safeUploads.includes(path) && !existingImages.includes(path))) {
-    await cleanupUploads();
-    redirect(`/admin/propiedades/${page}?error=invalid`);
+    await rejectInvalid(["image_unknown"]);
   }
   if (floorPlanOrder.some((path) => !safeFloorPlanUploads.includes(path) && !existingFloorPlans.includes(path))) {
-    await cleanupUploads();
-    redirect(`/admin/propiedades/${page}?error=invalid`);
+    await rejectInvalid(["floor_plan_unknown"]);
   }
   if (imageOrder.length > 20) {
     await cleanupUploads();
@@ -212,6 +234,7 @@ export async function saveProperty(formData: FormData) {
     : await supabase.from("properties").update(payload).eq("id", id).select("slug").single();
 
   if (result.error) {
+    console.error("[saveProperty] save failed", { id, isNew, error: result.error });
     await cleanupUploads();
     redirect(`/admin/propiedades/${page}?error=save`);
   }
@@ -221,7 +244,10 @@ export async function saveProperty(formData: FormData) {
     floor: floor || null,
     apartment: apartment || null,
   });
-  if (addressError) redirect(`/admin/propiedades/${page}?error=save`);
+  if (addressError) {
+    console.error("[saveProperty] address save failed", { id, error: addressError });
+    redirect(`/admin/propiedades/${page}?error=save`);
+  }
 
   const removed = existingImages.filter((path) => !imageOrder.includes(path));
   if (removed.length) await supabase.storage.from("property-images").remove(removed);

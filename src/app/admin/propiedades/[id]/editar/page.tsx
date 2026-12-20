@@ -7,13 +7,13 @@ import { getAdminProperties } from "@/lib/properties";
 import { AdminToast } from "@/app/admin/admin-toast";
 import { DeletePropertyForm } from "@/app/admin/delete-property-form";
 
-type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> };
+type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; reason?: string }> };
 
 export const dynamic = "force-dynamic";
 
 export default async function EditPropertyPage({ params, searchParams }: PageProps) {
   await requireAdmin();
-  const [{ id }, { error }, properties] = await Promise.all([params, searchParams, getAdminProperties()]);
+  const [{ id }, { error, reason }, properties] = await Promise.all([params, searchParams, getAdminProperties()]);
   const property = properties.find((item) => item.id === id);
   if (!property) notFound();
 
@@ -24,7 +24,7 @@ export default async function EditPropertyPage({ params, searchParams }: PagePro
         <h1 className="font-editorial text-3xl text-navy">Editar propiedad</h1>
         <DeletePropertyForm id={id} label="Eliminar propiedad" />
       </div>
-      {error && <AdminToast variant="error" message={error === "images" ? "La propiedad puede tener hasta 20 fotos." : "Revisá los datos e intentá de nuevo."} />}
+      {error && <AdminToast variant="error" message={error === "images" ? "La propiedad puede tener hasta 20 fotos." : `Revisá los datos e intentá de nuevo.${reason ? ` (Motivo: ${reason})` : ""}`} />}
       <div className="mt-8 border border-navy/10 bg-white p-5 sm:p-8"><PropertyForm key={id} property={property} propertyId={id} action={saveProperty} /></div>
     </main>
   );
