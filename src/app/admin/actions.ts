@@ -12,6 +12,7 @@ import { isYoutubeUrl } from "@/lib/youtube";
 import { propertyAvailabilityStatuses } from "@/lib/property-availability";
 
 export type LoginState = { error?: "setup" | "invalid" | "unauthorized" };
+export type SavePropertyState = { error?: "invalid" | "images" | "save"; reason?: string };
 
 async function timed<T>(label: string, action: () => PromiseLike<T>): Promise<T> {
   const startedAt = performance.now();
@@ -70,11 +71,10 @@ function slugify(value: string) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-export async function saveProperty(formData: FormData) {
+export async function saveProperty(_: SavePropertyState, formData: FormData): Promise<SavePropertyState> {
   const supabase = await requireAdmin();
   const id = text(formData, "id");
   const isNew = formData.get("is_new") === "true";
-  const page = isNew ? "nueva" : `${id}/editar`;
   const uploadedPaths = formData.getAll("uploaded_images").map(String);
   const imageOrder = formData.getAll("image_order").map(String);
   const uploadedFloorPlanPaths = formData.getAll("uploaded_floor_plans").map(String);
@@ -85,10 +85,6 @@ export async function saveProperty(formData: FormData) {
   const safeFloorPlanUploads = uploadedFloorPlanPaths.filter((path) =>
     path.startsWith(`${id}/`) && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(path),
   );
-  const cleanupUploads = async () => {
-    if (safeUploads.length) await supabase.storage.from("property-images").remove(safeUploads);
-    if (safeFloorPlanUploads.length) await supabase.storage.from("property-plans").remove(safeFloorPlanUploads);
-  };
 
   const title = text(formData, "title");
   const slug = slugify(text(formData, "slug") || title);
@@ -154,7 +150,7 @@ export async function saveProperty(formData: FormData) {
     floor_plan_order: safeFloorPlanUploads.every((path) => floorPlanOrder.includes(path)),
   };
   const failed = Object.keys(checks).filter((name) => !checks[name]);
-  const rejectInvalid = async (reasons: string[]) => {
+  const rejectInvalid = (reasons: string[]): SavePropertyState => {
     console.error("[saveProperty] invalid", {
       id,
       isNew,
@@ -167,31 +163,26 @@ export async function saveProperty(formData: FormData) {
       uploadedFloorPlans: uploadedFloorPlanPaths.length,
       floorPlanOrder: floorPlanOrder.length,
     });
-    await cleanupUploads();
-    redirect(`/admin/propiedades/${page}?error=invalid&reason=${reasons.join(",")}`);
+    return { error: "invalid", reason: reasons.join(", ") };
   };
 
-  if (failed.length) await rejectInvalid(failed);
+  if (failed.length) return rejectInvalid(failed);
 
   const { data: oldProperty } = await supabase.from("properties")
     .select("slug, images, floor_plans").eq("id", id).maybeSingle();
   if ((isNew && oldProperty) || (!isNew && !oldProperty)) {
-    await cleanupUploads();
     redirect(isNew ? "/admin?error=exists" : "/admin?error=missing");
   }
 
   const existingImages = (oldProperty?.images as string[] | undefined) ?? [];
   const existingFloorPlans = (oldProperty?.floor_plans as string[] | undefined) ?? [];
   if (imageOrder.some((path) => !safeUploads.includes(path) && !existingImages.includes(path))) {
-    await rejectInvalid(["image_unknown"]);
+    return rejectInvalid(["image_unknown"]);
   }
   if (floorPlanOrder.some((path) => !safeFloorPlanUploads.includes(path) && !existingFloorPlans.includes(path))) {
-    await rejectInvalid(["floor_plan_unknown"]);
+    return rejectInvalid(["floor_plan_unknown"]);
   }
-  if (imageOrder.length > 20) {
-    await cleanupUploads();
-    redirect(`/admin/propiedades/${page}?error=images`);
-  }
+  if (imageOrder.length > 20) return { error: "images" };
 
   const payload = {
     slug,
@@ -235,8 +226,7 @@ export async function saveProperty(formData: FormData) {
 
   if (result.error) {
     console.error("[saveProperty] save failed", { id, isNew, error: result.error });
-    await cleanupUploads();
-    redirect(`/admin/propiedades/${page}?error=save`);
+    return { error: "save" };
   }
 
   const { error: addressError } = await supabase.from("property_private_addresses").upsert({
@@ -246,7 +236,7 @@ export async function saveProperty(formData: FormData) {
   });
   if (addressError) {
     console.error("[saveProperty] address save failed", { id, error: addressError });
-    redirect(`/admin/propiedades/${page}?error=save`);
+    redirect(`/admin/propiedades/${id}/editar?error=save`);
   }
 
   const removed = existingImages.filter((path) => !imageOrder.includes(path));

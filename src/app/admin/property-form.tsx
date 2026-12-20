@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
-import { useFormStatus } from "react-dom";
 import type { Property } from "@/lib/properties";
+import type { SavePropertyState } from "@/app/admin/actions";
 import { propertySubtypes } from "@/lib/property-subtypes";
 import { ImageUploader } from "@/app/admin/image-uploader";
 import { FloorPlanUploader } from "@/app/admin/floor-plan-uploader";
@@ -28,8 +28,13 @@ function parseFormattedAmount(value: string) {
   return `${normalizedInteger || "0"}.${decimal}`;
 }
 
-function PropertyFormActions({ uploading, property }: { uploading: boolean; property?: Property }) {
-  const { pending } = useFormStatus();
+const saveErrors = {
+  invalid: "Revisá los datos e intentá de nuevo.",
+  images: "La propiedad puede tener hasta 20 fotos.",
+  save: "No se pudo guardar la propiedad. Intentá de nuevo.",
+};
+
+function PropertyFormActions({ uploading, pending, property }: { uploading: boolean; pending: boolean; property?: Property }) {
   const busy = uploading || pending;
   const iconName = busy ? "refresh" : property ? "check" : "home";
   const buttonLabel = uploading
@@ -60,8 +65,9 @@ export function PropertyForm({ property, propertyId, isNew = false, action }: {
   property?: Property;
   propertyId: string;
   isNew?: boolean;
-  action: (formData: FormData) => Promise<void>;
+  action: (state: SavePropertyState, formData: FormData) => Promise<SavePropertyState>;
 }) {
+  const [state, formAction, pending] = useActionState(action, {});
   const cityValue = property?.city ?? "";
   const initialCity: PropertyCity = isPropertyCity(cityValue) ? cityValue : "CABA";
   const [city, setCity] = useState<PropertyCity>(initialCity);
@@ -78,7 +84,14 @@ export function PropertyForm({ property, propertyId, isNew = false, action }: {
   const locations = [...propertyLocations[city]].sort((left, right) => left.localeCompare(right, "es-AR"));
 
   return (
-    <form action={action} className="space-y-7">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+      className="space-y-7"
+    >
       <input type="hidden" name="id" value={propertyId} />
       <input type="hidden" name="is_new" value={String(isNew)} />
       <section className="space-y-4">
@@ -281,7 +294,12 @@ export function PropertyForm({ property, propertyId, isNew = false, action }: {
         </div>
       </section>
 
-      <PropertyFormActions uploading={uploading} property={property} />
+      {state.error && !pending && (
+        <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {saveErrors[state.error]}{state.reason && ` (Motivo: ${state.reason})`}
+        </p>
+      )}
+      <PropertyFormActions uploading={uploading} pending={pending} property={property} />
     </form>
   );
 }
