@@ -14,45 +14,26 @@ import { propertyAvailabilityStatuses } from "@/lib/property-availability";
 export type LoginState = { error?: "setup" | "invalid" | "unauthorized" };
 export type SavePropertyState = { error?: "invalid" | "images" | "save"; reason?: string };
 
-async function timed<T>(label: string, action: () => PromiseLike<T>): Promise<T> {
-  const startedAt = performance.now();
-  try {
-    return await action();
-  } finally {
-    console.info(`[perf] ${label} duration_ms=${Math.round(performance.now() - startedAt)}`);
-  }
-}
-
 export async function login(_: LoginState, formData: FormData): Promise<LoginState> {
-  const startedAt = performance.now();
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: "setup" };
 
-  const { error } = await timed("admin.login.signInWithPassword", () =>
-    supabase.auth.signInWithPassword({
-      email: String(formData.get("email") ?? "").trim(),
-      password: String(formData.get("password") ?? ""),
-    }),
-  );
-  if (error) {
-    console.info(`[perf] admin.login.total duration_ms=${Math.round(performance.now() - startedAt)}`);
-    return { error: "invalid" };
-  }
+  const { error } = await supabase.auth.signInWithPassword({
+    email: String(formData.get("email") ?? "").trim(),
+    password: String(formData.get("password") ?? ""),
+  });
+  if (error) return { error: "invalid" };
 
-  const { data } = await timed("admin.login.getClaims", () => supabase.auth.getClaims());
+  const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   const { data: admin } = typeof userId === "string"
-    ? await timed("admin.login.adminUsersQuery", () =>
-      supabase.from("admin_users").select("id").eq("id", userId).maybeSingle(),
-    )
+    ? await supabase.from("admin_users").select("id").eq("id", userId).maybeSingle()
     : { data: null };
 
   if (!admin) {
-    await timed("admin.login.signOut", () => supabase.auth.signOut());
-    console.info(`[perf] admin.login.total duration_ms=${Math.round(performance.now() - startedAt)}`);
+    await supabase.auth.signOut();
     return { error: "unauthorized" };
   }
-  console.info(`[perf] admin.login.total duration_ms=${Math.round(performance.now() - startedAt)}`);
   redirect("/admin");
 }
 

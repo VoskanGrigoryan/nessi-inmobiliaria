@@ -499,7 +499,6 @@ export const getPropertyBySlug = cache(async (slug: string) => {
       : sampleProperties.find((property) => property.slug === slug);
   }
 
-  const startedAt = performance.now();
   const supabase = createPublishedPropertiesClient(url, key);
   const { data } = await supabase
     .from("properties")
@@ -507,7 +506,6 @@ export const getPropertyBySlug = cache(async (slug: string) => {
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
-  console.info(`[perf] property.detail.query duration_ms=${Math.round(performance.now() - startedAt)}`);
 
   return data
     ? toProperty(
