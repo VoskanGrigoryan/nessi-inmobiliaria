@@ -91,7 +91,7 @@ export default async function PropertyPage({ params }: PageProps) {
             <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
               <div className="flex items-center gap-2"><Icon name="bed" className="size-5 text-gold" />{property.rooms} ambientes</div>
               <div className="flex items-center gap-2"><Icon name="bed" className="size-5 text-gold" />{property.bedrooms} dormitorios</div>
-              <div className="flex items-center gap-2"><Icon name="bath" className="size-5 text-gold" />{property.bathrooms} baños</div>
+              <div className="flex items-center gap-2"><Icon name="bath" className="size-5 text-gold" />{property.bathrooms} {property.bathrooms === 1 ? "baño" : "baños"}</div>
               {property.toilets != null && property.toilets > 0 && <div className="flex items-center gap-2"><Icon name="bath" className="size-5 text-gold" />{property.toilets} {property.toilets === 1 ? "toilette" : "toilettes"}</div>}
               <div className="flex items-center gap-2"><Icon name="area" className="size-5 shrink-0 text-gold" />{property.area} m² totales</div>
               <div className="flex items-center gap-2"><Icon name="area" className="size-5 shrink-0 text-gold" />{property.coveredArea} m² cubiertos</div>
