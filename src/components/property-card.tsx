@@ -61,7 +61,7 @@ export function PropertyCard({ property, eager = false }: { property: PropertyCa
         )}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-navy/10 pt-4 text-xs text-slate">
           <span className="inline-flex items-center gap-1.5"><Icon name="bed" className="size-4 text-gold" />{property.rooms} amb.</span>
-          <span className="inline-flex items-center gap-1.5"><Icon name="bath" className="size-4 text-gold" />{property.bathrooms} baños</span>
+          <span className="inline-flex items-center gap-1.5"><Icon name="bath" className="size-4 text-gold" />{property.bathrooms} {property.bathrooms === 1 ? "baño" : "baños"}</span>
           <span className="inline-flex items-center gap-1.5"><Icon name="area" className="size-4 text-gold" />{property.area} m²</span>
         </div>
       </Link>

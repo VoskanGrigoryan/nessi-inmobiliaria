@@ -103,7 +103,7 @@ export default async function AdminPage({ searchParams }: PageProps) {
                 <span className="text-slate">{operationLabels[property.operation]}</span>
                 <span className="text-slate">{property.status === "published" ? "Publicado" : "Borrador"} · {propertyAvailabilityLabels[property.availabilityStatus]}</span>
                 <span className="font-semibold text-navy">{formatPrice(property.price, property.currency)}</span>
-                <span className="text-slate">{property.rooms} ambientes · {property.area} m²</span>
+                <span className="text-slate">{property.rooms} {property.rooms === 1 ? "ambiente" : "ambientes"} · {property.area} m²</span>
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-navy/10 pt-3">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted">Acciones</span>
@@ -138,7 +138,7 @@ export default async function AdminPage({ searchParams }: PageProps) {
                     </div>
                     <span className="mt-1 block text-xs font-normal text-muted">{property.neighborhood}, {property.city}</span>
                     <span className="mt-1 block text-xs font-normal text-muted">{property.type}{property.subtype ? ` · ${property.subtype}` : ""}</span>
-                    <span className="mt-1 block text-xs font-normal text-muted">{property.rooms} ambientes · {property.area} m² totales</span>
+                    <span className="mt-1 block text-xs font-normal text-muted">{property.rooms} {property.rooms === 1 ? "ambiente" : "ambientes"} · {property.area} m² totales</span>
                   </td>
                   <td className="px-4 py-4 text-center"><CopyPropertyLink href={`/propiedades/${property.slug}`} title={property.title} disabled={property.status !== "published"} /></td>
                   <td className="px-4 py-4 text-slate">{operationLabels[property.operation]}</td>

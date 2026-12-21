@@ -89,15 +89,15 @@ export default async function PropertyPage({ params }: PageProps) {
 
           <div className="mt-7 border-y border-navy/10 py-5 text-sm text-slate">
             <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
-              <div className="flex items-center gap-2"><Icon name="bed" className="size-5 text-gold" />{property.rooms} ambientes</div>
-              <div className="flex items-center gap-2"><Icon name="bed" className="size-5 text-gold" />{property.bedrooms} dormitorios</div>
+              <div className="flex items-center gap-2"><Icon name="bed" className="size-5 text-gold" />{property.rooms} {property.rooms === 1 ? "ambiente" : "ambientes"}</div>
+              <div className="flex items-center gap-2"><Icon name="bed" className="size-5 text-gold" />{property.bedrooms} {property.bedrooms === 1 ? "dormitorio" : "dormitorios"}</div>
               <div className="flex items-center gap-2"><Icon name="bath" className="size-5 text-gold" />{property.bathrooms} {property.bathrooms === 1 ? "baño" : "baños"}</div>
               {property.toilets != null && property.toilets > 0 && <div className="flex items-center gap-2"><Icon name="bath" className="size-5 text-gold" />{property.toilets} {property.toilets === 1 ? "toilette" : "toilettes"}</div>}
               <div className="flex items-center gap-2"><Icon name="area" className="size-5 shrink-0 text-gold" />{property.area} m² totales</div>
               <div className="flex items-center gap-2"><Icon name="area" className="size-5 shrink-0 text-gold" />{property.coveredArea} m² cubiertos</div>
               {property.uncoveredArea != null && property.uncoveredArea > 0 && <div className="flex items-center gap-2"><Icon name="area" className="size-5 shrink-0 text-gold" />{property.uncoveredArea} m² descubiertos</div>}
               {property.semiCoveredArea != null && property.semiCoveredArea > 0 && <div className="flex items-center gap-2"><Icon name="area" className="size-5 shrink-0 text-gold" />{property.semiCoveredArea} m² semicubiertos</div>}
-              {property.garageCount != null && <div className="flex items-center gap-2"><Icon name="garage" className="size-5 shrink-0 text-gold" />{property.garageCount} cocheras</div>}
+              {property.garageCount != null && <div className="flex items-center gap-2"><Icon name="garage" className="size-5 shrink-0 text-gold" />{property.garageCount} {property.garageCount === 1 ? "cochera" : "cocheras"}</div>}
               {property.buildingAge && <div className="flex items-center gap-2"><Icon name="building" className="size-5 shrink-0 text-gold" />Antigüedad: {formatBuildingAge(property.buildingAge)}</div>}
               {property.orientation && <div className="flex items-center gap-2"><Icon name="compass" className="size-5 shrink-0 text-gold" />Orientación: {property.orientation}</div>}
               {property.disposition && <div className="flex items-center gap-2"><Icon name="building" className="size-5 shrink-0 text-gold" />Disposición: {property.disposition}</div>}
